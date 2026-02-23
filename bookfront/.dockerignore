@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log
+dist
+.angular
+.git
+.gitignore
+README.md
+.DS_Store
+.env.local
+.env.*.local
+*.spec.ts
+karma.conf.js

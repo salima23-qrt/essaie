@@ -1,0 +1,111 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bookstore-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-books}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bookstore-network
+
+  # Books Microservice
+  books:
+    build:
+      context: ./bookstore
+      dockerfile: apps/books/Dockerfile
+    container_name: bookstore-books
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-books}
+      NODE_ENV: production
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - bookstore-network
+    restart: on-failure
+
+  # Users Microservice
+  users:
+    build:
+      context: ./bookstore
+      dockerfile: apps/users/Dockerfile
+    container_name: bookstore-users
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-books}
+      NODE_ENV: production
+    ports:
+      - "3002:3002"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - bookstore-network
+    restart: on-failure
+
+  # API Gateway
+  bookstore-api-gateway:
+    build:
+      context: ./bookstore
+      dockerfile: apps/bookstore-api-gateway/Dockerfile
+    container_name: bookstore-gateway
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-books}
+      NODE_ENV: production
+      BOOKS_SERVICE_HOST: books
+      BOOKS_SERVICE_PORT: 3001
+      USERS_SERVICE_HOST: users
+      USERS_SERVICE_PORT: 3002
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+      - books
+      - users
+    networks:
+      - bookstore-network
+    restart: on-failure
+
+  # Frontend
+  bookfront:
+    build:
+      context: ./bookfront
+      dockerfile: Dockerfile
+    container_name: bookfront-ui
+    ports:
+      - "80:80"
+    depends_on:
+      - bookstore-api-gateway
+    networks:
+      - bookstore-network
+    restart: on-failure
+
+volumes:
+  postgres_data:
+
+networks:
+  bookstore-network:
+    driver: bridge

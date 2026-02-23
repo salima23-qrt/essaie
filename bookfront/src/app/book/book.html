@@ -1,0 +1,138 @@
+<div class="book-container">
+  <header class="book-header">
+    <h1>Book Management System</h1>
+    <div class="book-stats">
+      <div class="stat">
+        <span class="stat-label">Total Books:</span>
+        <span class="stat-value">{{ totalBooks() }}</span>
+      </div>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-indicator">
+      <div class="spinner"></div>
+      <p>Loading books...</p>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="error-message">
+      <span> {{ error() }}</span>
+      <button class="btn-close" (click)="loadBooks()">Retry</button>
+    </div>
+  }
+
+  <div class="book-actions">
+    <button
+      class="btn btn-primary"
+      (click)="openAddForm()"
+      [class.hidden]="showForm()"
+      [disabled]="loading()"
+    >
+      Add New Book
+    </button>
+  </div>
+
+  @if (showForm()) {
+    <div class="book-form-container">
+      <form class="book-form">
+        <h2>{{ editingId() ? 'Edit Book' : 'Add New Book' }}</h2>
+
+        <div class="form-group">
+          <label for="title">Title *</label>
+          <input
+            id="title"
+            type="text"
+            class="form-input"
+            [value]="formData().title"
+            (change)="updateFormField('title', $any($event).target.value)"
+            placeholder="Book title"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="author">Author *</label>
+          <input
+            id="author"
+            type="text"
+            class="form-input"
+            [value]="formData().author"
+            (change)="updateFormField('author', $any($event).target.value)"
+            placeholder="Author name"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="rating">Rating</label>
+          <input
+            id="rating"
+            type="number"
+            class="form-input"
+            [value]="formData().rating"
+            (change)="updateFormField('rating', +$any($event).target.value)"
+            placeholder="Rating (0-5)"
+            min="0"
+            max="5"
+            step="0.5"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="button"
+            class="btn btn-success"
+            (click)="editingId() ? updateBook() : addBook()"
+          >
+            {{ editingId() ? ' Update' : ' Create' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="closeForm()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="books-grid">
+    @if (sortedBooks().length === 0 && !loading()) {
+      <div class="empty-state">
+        <p>No books found. Add your first book!</p>
+      </div>
+    } @else {
+      @for (book of sortedBooks(); track book.id) {
+        <div class="book-card">
+          <div class="book-card-header">
+            <h3 class="book-title">{{ book.title }}</h3>
+          </div>
+
+          <div class="book-info">
+            <p><strong>Author:</strong> {{ book.author }}</p>
+            @if (book.rating) {
+              <p><strong>Rating:</strong> <span class="rating">{{ book.rating }}/5</span> </p>
+            }
+          </div>
+
+          <div class="book-card-actions">
+            <button
+              class="btn btn-sm btn-edit"
+              (click)="openEditForm(book)"
+              title="Edit book"
+            >
+             Edit
+            </button>
+            <button
+              class="btn btn-sm btn-delete"
+              (click)="deleteBook(book.id!)"
+              title="Delete book"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>
